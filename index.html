@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>공문서 작성 도우미</title>
+<meta name="viewport" content="width=1280">
+<style>
+:root{
+  --navy-900:#0F2A4A;--navy-700:#1B3F6E;--blue-500:#3B6FD4;--blue-100:#E4ECFA;--blue-50:#F1F5FC;
+  --paper:#FBF9F4;--surface:#fff;--line:#E2DED4;
+  --text-900:#1C2430;--text-700:#3D4756;--text-500:#6B7587;
+  --st-draft:#8A93A3;--st-review:#3B6FD4;--st-wait:#E08A1E;--st-done:#2E9E5B;--st-urgent:#D64545;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"나눔고딕","NanumGothic","맑은 고딕","Malgun Gothic",sans-serif;font-size:15px;line-height:1.6;color:var(--text-700);background:var(--paper);min-width:1280px}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.sm{width:16px;height:16px}
+
+.app{display:grid;grid-template-columns:240px 1fr 320px;min-height:100vh}
+
+/* 사이드바 */
+.sidebar{background:var(--navy-900);color:#C9D4E6;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:20px 20px 16px;color:#fff;font-weight:700;font-size:17px}
+.brand .logo{width:32px;height:32px;border-radius:8px;background:var(--blue-500);display:grid;place-items:center}
+.nav-group{padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}
+.nav-title{padding:0 20px 6px;font-size:12px;color:#8FA2C0;letter-spacing:.04em}
+.nav-item{display:flex;align-items:center;gap:12px;height:40px;padding:0 20px;color:#C9D4E6;text-decoration:none;border-left:3px solid transparent;font-size:15px}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.08);border-left-color:var(--blue-500);color:#fff;font-weight:700}
+.nav-item .count{margin-left:auto;font-size:13px;background:rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:0 8px;line-height:20px}
+.nav-bottom{margin-top:auto}
+
+/* 메인 */
+.main{display:flex;flex-direction:column;min-width:0}
+.header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:5}
+.search{width:480px;height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--text-500)}
+.search input{border:0;outline:0;flex:1;font:inherit;background:transparent;color:var(--text-900)}
+.search:focus-within{border-color:var(--blue-500);box-shadow:0 0 0 2px rgba(59,111,212,.25)}
+.profile{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text-700)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--navy-700);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.content{width:100%;max-width:1024px;margin:0 auto;padding:32px 32px 48px}
+section{margin-bottom:32px}
+h1{font-size:26px;line-height:1.35;color:var(--text-900)}
+.date{font-size:13px;color:var(--text-500);margin-top:2px}
+h2{font-size:18px;color:var(--text-900);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+h2 a{font-size:13px;font-weight:400;color:var(--blue-500);text-decoration:none}
+.todo{margin-top:16px;background:var(--blue-50);border:1px solid var(--blue-100);border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px;color:var(--text-900)}
+.todo svg{color:var(--blue-500)}
+.todo b{color:var(--navy-700)}
+.todo .urgent{color:var(--st-urgent);font-weight:700}
+
+/* 카드 공통 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+
+/* 문서 작성 카드 */
+.doc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.doc-card{padding:20px;text-align:left;display:flex;gap:16px;align-items:flex-start;transition:.15s;background:var(--surface);border:1px solid var(--line);border-radius:8px;color:inherit}
+.doc-card:hover{border-color:var(--blue-500);background:var(--blue-50)}
+.doc-card.selected{border-color:var(--blue-500);box-shadow:0 0 0 2px rgba(59,111,212,.25)}
+.paper{width:56px;height:76px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(15,42,74,.08);border-radius:2px;padding:8px 6px;display:flex;flex-direction:column;gap:4px;flex:none}
+.paper i{display:block;height:3px;background:#D9DDE5;border-radius:1px}
+.paper i.t{height:5px;background:var(--navy-700);width:60%;margin:0 auto 4px}
+.paper i.s{width:70%}.paper i.h{background:#B9C6DD;width:40%}
+.paper .box{height:14px;border:1px solid #D9DDE5;border-radius:1px}
+.paper .grid2{display:grid;grid-template-columns:1fr 1fr;gap:2px}.paper .grid2 i{height:6px}
+.doc-card h3{font-size:16px;color:var(--text-900);line-height:1.4;margin-bottom:4px}
+.doc-card p{font-size:13px;color:var(--text-500);line-height:1.5}
+.badge-new{font-size:11px;color:var(--navy-700);background:var(--blue-100);border-radius:3px;padding:0 5px;margin-left:6px;font-weight:400;vertical-align:1px}
+
+/* AI 패널 */
+.ai-panel{display:none;margin-top:16px;background:var(--blue-50);border:1px solid var(--blue-100);border-radius:8px;padding:16px 20px}
+.ai-panel.open{display:block}
+.ai-head{display:flex;align-items:center;gap:8px;color:var(--navy-700);font-weight:700;margin-bottom:12px}
+.ai-head .spark{width:28px;height:28px;border-radius:6px;background:var(--blue-100);color:var(--blue-500);display:grid;place-items:center}
+.ai-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{height:40px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--navy-700);display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.btn:hover{border-color:var(--blue-500)}
+.btn.primary{background:var(--navy-700);border-color:var(--navy-700);color:#fff}
+.btn.primary:hover{background:var(--navy-900)}
+.btn.ai{background:var(--blue-100);border-color:var(--blue-100);color:var(--navy-700)}
+.btn.ai svg{color:var(--blue-500)}
+.btn.ai:hover{border-color:var(--blue-500)}
+.ai-input{margin-top:12px;display:flex;gap:8px}
+.ai-input input{flex:1;height:40px;border:1px solid var(--line);border-radius:6px;padding:0 12px;font:inherit;outline:0;background:#fff}
+.ai-input input:focus{border-color:var(--blue-500);box-shadow:0 0 0 2px rgba(59,111,212,.25)}
+
+/* 상태 */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{padding:18px 20px;display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px;text-align:left;color:inherit;transition:.15s}
+.stat:hover{border-color:var(--blue-500);background:var(--blue-50)}
+.stat .lbl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-700)}
+.stat .num{font-size:32px;font-weight:700;line-height:1.2;color:var(--text-900);margin-top:6px}
+.stat .num small{font-size:14px;font-weight:400;color:var(--text-500);margin-left:2px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.d-draft{background:var(--st-draft)}.d-review{background:var(--st-review)}.d-wait{background:var(--st-wait)}.d-done{background:var(--st-done)}.d-urgent{background:var(--st-urgent)}
+
+/* 표 */
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:400;color:var(--text-500);text-align:left;padding:10px 16px;border-bottom:1px solid var(--line)}
+td{height:48px;padding:0 16px;border-bottom:1px solid var(--line);font-size:14px}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--blue-50)}
+td.name{color:var(--text-900);font-weight:700}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.link-btn{background:none;border:0;color:var(--blue-500);font-weight:700;font-size:13px}
+.link-btn:hover{text-decoration:underline}
+
+/* 하단 */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.tpl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.tpl{padding:12px;display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;text-align:left;color:inherit}
+.tpl:hover{border-color:var(--blue-500);background:var(--blue-50)}
+.tpl .paper{width:36px;height:48px;padding:5px 4px;gap:3px}
+.tpl .paper i{height:2px}.tpl .paper i.t{height:3px}
+.tpl b{display:block;font-size:14px;color:var(--text-900);line-height:1.4}
+.tpl span{font-size:12px;color:var(--text-500)}
+.tips{display:flex;flex-direction:column;gap:12px}
+.tip{padding:12px 16px;border-left:3px solid var(--blue-500);background:var(--surface);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0 8px 8px 0}
+.tip b{display:block;color:var(--text-900);font-size:14px}
+.tip span{font-size:13px;color:var(--text-500);line-height:1.5}
+
+/* 우측 패널 */
+.right{background:var(--surface);border-left:1px solid var(--line);padding:24px 20px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.right h2{margin-bottom:4px}
+.right .sub{font-size:13px;color:var(--text-500);margin-bottom:16px}
+.req{padding:14px 0;border-bottom:1px solid var(--line)}
+.req:last-of-type{border-bottom:0}
+.req .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.dday{font-size:12px;font-weight:700;color:#fff;background:var(--st-urgent);border-radius:3px;padding:0 6px;line-height:18px}
+.dday.normal{background:#EEF0F4;color:var(--text-700)}
+.req b{display:block;color:var(--text-900);font-size:14px;line-height:1.45;margin-bottom:4px}
+.req .meta{font-size:12px;color:var(--text-500);display:flex;align-items:center;gap:8px}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:4px}
+.tab{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:8px 0;font-size:14px;color:var(--text-500)}
+.tab.on{color:var(--navy-700);border-bottom-color:var(--navy-700);font-weight:700}
+:focus-visible{outline:2px solid var(--blue-500);outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- 아이콘 스프라이트 (선형) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><path d="M9 3h6v3H9zM6 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1"/><path d="M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-template" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- 사이드바 -->
+  <aside class="sidebar" aria-label="주 메뉴">
+    <div class="brand"><span class="logo"><svg><use href="#i-pen"/></svg></span>공문서 작성 도우미</div>
+
+    <nav class="nav-group">
+      <div class="nav-title">문서 작성</div>
+      <a class="nav-item" href="#"><svg><use href="#i-users"/></svg>회의록</a>
+      <a class="nav-item" href="#"><svg><use href="#i-plan"/></svg>기획서</a>
+      <a class="nav-item" href="#"><svg><use href="#i-mail"/></svg>공문</a>
+      <a class="nav-item" href="#"><svg><use href="#i-news"/></svg>보도자료</a>
+      <a class="nav-item" href="#"><svg><use href="#i-chart"/></svg>업무 보고서</a>
+      <a class="nav-item" href="#"><svg><use href="#i-reply"/></svg>민원 회신문</a>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-title">내 문서함</div>
+      <a class="nav-item active" href="#"><svg><use href="#i-file"/></svg>전체 문서</a>
+      <a class="nav-item" href="#"><span class="dot d-draft"></span>작성중<span class="count">5</span></a>
+      <a class="nav-item" href="#"><span class="dot d-review"></span>검토중<span class="count">3</span></a>
+      <a class="nav-item" href="#"><span class="dot d-wait"></span>결재대기<span class="count">2</span></a>
+      <a class="nav-item" href="#"><span class="dot d-done"></span>완료</a>
+    </nav>
+
+    <nav class="nav-group">
+      <a class="nav-item" href="#"><svg><use href="#i-check"/></svg>검토·결재 요청함<span class="count">4</span></a>
+      <a class="nav-item" href="#"><svg><use href="#i-template"/></svg>서식·템플릿 보관함</a>
+    </nav>
+
+    <nav class="nav-group nav-bottom">
+      <a class="nav-item" href="#"><svg><use href="#i-trash"/></svg>휴지통·보관</a>
+    </nav>
+  </aside>
+
+  <!-- 메인 -->
+  <div class="main">
+    <header class="header">
+      <label class="search"><svg class="sm"><use href="#i-search"/></svg><input type="text" placeholder="문서, 서식, 규정을 검색하세요" aria-label="통합 검색"></label>
+      <div class="profile"><svg><use href="#i-bell"/></svg><span>기획예산과 · 홍길동 주무관</span><span class="avatar">홍</span></div>
+    </header>
+
+    <main class="content">
+      <!-- ①② 인사말 + 오늘 할 일 -->
+      <section>
+        <h1>홍길동 주무관님, 안녕하세요</h1>
+        <div class="date" id="today">2026년 12월 10일 목요일 · 기획예산과</div>
+        <div class="todo">
+          <svg><use href="#i-bell"/></svg>
+          <div>오늘 검토할 문서 <b>3건</b>, 기한이 임박한 문서 <span class="urgent">1건</span>이 있습니다.</div>
+        </div>
+      </section>
+
+      <!-- ③④ 문서 작성 카드 + AI 통합 -->
+      <section>
+        <h2>새 문서 작성</h2>
+        <div class="doc-grid" id="docGrid">
+          <button class="doc-card" data-name="회의록">
+            <div class="paper"><i class="t"></i><i class="h"></i><div class="grid2"><i></i><i></i></div><i></i><i class="s"></i><i></i><i class="s"></i></div>
+            <div><h3>회의록</h3><p>일시·참석자·안건·결정사항을 정리합니다.</p></div>
+          </button>
+          <button class="doc-card" data-name="기획서">
+            <div class="paper"><i class="t"></i><i class="h"></i><i></i><i class="s"></i><div class="box"></div><i></i><i class="s"></i></div>
+            <div><h3>기획서</h3><p>추진 배경·목표·방안·예산을 구성합니다.</p></div>
+          </button>
+          <button class="doc-card" data-name="공문">
+            <div class="paper"><i class="t"></i><i class="s"></i><i class="s"></i><i></i><i></i><i class="s"></i><i class="h"></i></div>
+            <div><h3>공문</h3><p>수신·제목·본문·붙임 형식에 맞춰 작성합니다.</p></div>
+          </button>
+          <button class="doc-card" data-name="보도자료">
+            <div class="paper"><i class="t"></i><i class="h"></i><div class="box"></div><i></i><i class="s"></i><i></i></div>
+            <div><h3>보도자료<span class="badge-new">추가</span></h3><p>시정 소식을 언론 배포용으로 정리합니다.</p></div>
+          </button>
+          <button class="doc-card" data-name="업무 보고서">
+            <div class="paper"><i class="t"></i><i class="h"></i><i></i><i class="s"></i><i class="h"></i><i></i><i class="s"></i></div>
+            <div><h3>업무 보고서<span class="badge-new">추가</span></h3><p>계획·결과 보고를 개조식으로 작성합니다.</p></div>
+          </button>
+          <button class="doc-card" data-name="민원 회신문">
+            <div class="paper"><i class="t"></i><i class="s"></i><i></i><i></i><i class="s"></i><i></i><i class="h"></i></div>
+            <div><h3>민원 회신문<span class="badge-new">추가</span></h3><p>민원 요지와 처리 결과를 답변합니다.</p></div>
+          </button>
+        </div>
+
+        <div class="ai-panel" id="aiPanel" aria-live="polite">
+          <div class="ai-head"><span class="spark"><svg class="sm"><use href="#i-spark"/></svg></span><span id="aiTitle">회의록</span> · AI 작성 지원</div>
+          <div class="ai-row">
+            <button class="btn ai"><svg class="sm"><use href="#i-spark"/></svg>AI 초안 생성</button>
+            <button class="btn ai"><svg class="sm"><use href="#i-spark"/></svg>문구 다듬기</button>
+            <button class="btn ai"><svg class="sm"><use href="#i-spark"/></svg>맞춤법·공문서 표기 검사</button>
+            <span style="flex:1"></span>
+            <button class="btn">빈 문서로 시작</button>
+          </div>
+          <div class="ai-input">
+            <input type="text" placeholder="예) 12월 12일 도시계획과 주간업무 회의록 초안을 작성해 줘" aria-label="AI 요청 입력">
+            <button class="btn primary">작성 시작</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ⑤ 상태별 숫자 요약 -->
+      <section>
+        <h2>내 작업 현황</h2>
+        <div class="stat-grid">
+          <button class="stat"><div class="lbl"><span class="dot d-draft"></span>작성중</div><div class="num">5<small>건</small></div></button>
+          <button class="stat"><div class="lbl"><span class="dot d-review"></span>검토중</div><div class="num">3<small>건</small></div></button>
+          <button class="stat"><div class="lbl"><span class="dot d-wait"></span>결재대기</div><div class="num">2<small>건</small></div></button>
+          <button class="stat"><div class="lbl"><span class="dot d-done"></span>완료</div><div class="num">12<small>건</small></div></button>
+        </div>
+      </section>
+
+      <!-- ⑥ 최근 문서 -->
+      <section>
+        <h2>최근 문서 <a href="#">전체 보기</a></h2>
+        <div class="card">
+          <table>
+            <thead><tr><th>문서명</th><th>종류</th><th>상태</th><th>수정일</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="name">2027년 주요업무 추진계획 수립</td><td>기획서</td><td><span class="st"><span class="dot d-draft"></span>작성중</span></td><td>오늘 10:20</td><td><button class="link-btn">이어쓰기</button></td></tr>
+              <tr><td class="name">12월 부서 주간업무 회의록</td><td>회의록</td><td><span class="st"><span class="dot d-review"></span>검토중</span></td><td>오늘 09:05</td><td><button class="link-btn">이어쓰기</button></td></tr>
+              <tr><td class="name">도로 보수 공사 협조 요청</td><td>공문</td><td><span class="st"><span class="dot d-wait"></span>결재대기</span></td><td>12.09</td><td><button class="link-btn">열기</button></td></tr>
+              <tr><td class="name">주민참여예산 설명회 개최 안내</td><td>보도자료</td><td><span class="st"><span class="dot d-done"></span>완료</span></td><td>12.08</td><td><button class="link-btn">열기</button></td></tr>
+              <tr><td class="name">공원 야간 조명 개선 민원 회신</td><td>민원 회신문</td><td><span class="st"><span class="dot d-done"></span>완료</span></td><td>12.05</td><td><button class="link-btn">열기</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ⑧⑨ 추천 서식 + 작성 팁 -->
+      <section class="two-col">
+        <div>
+          <h2>추천 서식</h2>
+          <div class="tpl-grid">
+            <button class="tpl"><div class="paper"><i class="t"></i><i class="h"></i><i></i><i class="s"></i></div><div><b>연말 결과 보고서</b><span>업무 보고서</span></div></button>
+            <button class="tpl"><div class="paper"><i class="t"></i><i class="s"></i><i></i><i class="h"></i></div><div><b>협조 요청 공문</b><span>공문</span></div></button>
+            <button class="tpl"><div class="paper"><i class="t"></i><i class="h"></i><div class="grid2"><i></i><i></i></div><i></i></div><div><b>부서 회의록 기본</b><span>회의록</span></div></button>
+            <button class="tpl"><div class="paper"><i class="t"></i><i class="h"></i><div class="box"></div><i></i></div><div><b>시책 홍보 보도자료</b><span>보도자료</span></div></button>
+          </div>
+        </div>
+        <div>
+          <h2>작성 팁</h2>
+          <div class="tips">
+            <div class="tip"><b>날짜는 마침표로 표기합니다</b><span>2026. 12. 10. (목) 처럼 연·월·일 뒤에 마침표를 찍습니다.</span></div>
+            <div class="tip"><b>금액은 숫자 뒤에 한글을 병기합니다</b><span>금1,234,000원(금일백이십삼만사천원)</span></div>
+            <div class="tip"><b>붙임 표시를 빠뜨리지 않습니다</b><span>본문 끝에 "붙임 1. ○○○ 1부. 끝." 형식으로 적습니다.</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ⑩ 우측 결재·검토 패널 -->
+  <aside class="right" aria-label="결재·검토 요약">
+    <h2>결재·검토 요청</h2>
+    <div class="sub">내가 처리할 문서 4건</div>
+    <div class="tabs">
+      <button class="tab on">검토할 문서 3</button>
+      <button class="tab">내가 올린 문서 2</button>
+    </div>
+    <div class="req">
+      <div class="top"><span class="st"><span class="dot d-urgent"></span>기한 임박</span><span class="dday">D-day</span></div>
+      <b>도로 보수 공사 협조 요청</b>
+      <div class="meta"><span>김민수 주무관</span><span>·</span><span>오늘 17:00까지</span></div>
+    </div>
+    <div class="req">
+      <div class="top"><span class="st"><span class="dot d-review"></span>검토중</span><span class="dday normal">D-1</span></div>
+      <b>2027년 예산 편성 기본계획 보고</b>
+      <div class="meta"><span>이서연 주무관</span><span>·</span><span>12.11까지</span></div>
+    </div>
+    <div class="req">
+      <div class="top"><span class="st"><span class="dot d-review"></span>검토중</span><span class="dday normal">D-3</span></div>
+      <b>청사 에너지 절감 계획 회의록</b>
+      <div class="meta"><span>박지훈 주무관</span><span>·</span><span>12.13까지</span></div>
+    </div>
+    <div class="req">
+      <div class="top"><span class="st"><span class="dot d-wait"></span>결재대기</span><span class="dday normal">D-5</span></div>
+      <b>지역 축제 운영 기획서</b>
+      <div class="meta"><span>최유진 팀장</span><span>·</span><span>12.15까지</span></div>
+    </div>
+    <div style="margin-top:12px"><button class="btn" style="width:100%;justify-content:center">요청함 전체 보기</button></div>
+  </aside>
+</div>
+
+<script>
+  // 오늘 날짜 표시
+  (function(){
+    var d=new Date(),w=['일','월','화','수','목','금','토'];
+    document.getElementById('today').textContent=d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+w[d.getDay()]+'요일 · 기획예산과';
+  })();
+  // 문서 카드 선택 → AI 지원 패널 펼침
+  var cards=document.querySelectorAll('.doc-card'),panel=document.getElementById('aiPanel'),title=document.getElementById('aiTitle');
+  cards.forEach(function(c){
+    c.addEventListener('click',function(){
+      var was=c.classList.contains('selected');
+      cards.forEach(function(x){x.classList.remove('selected')});
+      if(was){panel.classList.remove('open');return}
+      c.classList.add('selected');title.textContent=c.dataset.name;panel.classList.add('open');
+    });
+  });
+  // 우측 패널 탭
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});t.classList.add('on')});
+  });
+</script>
+</body>
+</html>
